@@ -65,11 +65,17 @@ export const vastuVerdictApi = {
 // backend/services/VastuMapOnboardingService.php, which delegates to the
 // same VastuGeometryService/Math used above rather than duplicating logic.
 export const vastuMapOnboardingApi = {
-  // createPlotFromMap(payload: {name, address?, boundary_latlng: [{lat, lng}, ...]})
-  // Response (plot) also carries `auto_corrected` (bool) — true when the
-  // traced boundary was close enough to rectangular to snap-correct — and,
-  // only when true, `dimensions` => {width_ft, height_ft} for the
-  // confirmation card in TraceBoundaryStep.
+  // createPlotFromMap(payload: {name, address?, boundary_latlng: [{lat, lng}, ...], confirmed?: bool})
+  // When the traced boundary is close enough to rectangular to snap-
+  // correct AND confirmed is not true, NOTHING is persisted yet — the
+  // response is just a preview: {auto_corrected: true, preview: true,
+  // dimensions: {width_ft, height_ft}} (no plot id). TraceBoundaryStep
+  // shows the confirmation card off that preview, then re-calls this same
+  // endpoint with confirmed:true (same payload) to actually persist once
+  // the user accepts — that's what lets "Phir se trace karo" (reject)
+  // leave zero DB footprint. When no correction was found, or confirmed
+  // is true, the response is the real created plot with `auto_corrected`
+  // (bool) and, only when true, `dimensions`.
   createPlotFromMap: (payload) => request('POST', '/api/v1/vastu-geometry/plots/from-map', payload),
   getZoneGrid: (plotId) => request('GET', `/api/v1/vastu-geometry/plots/${plotId}/zone-grid`),
 }

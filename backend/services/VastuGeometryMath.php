@@ -314,9 +314,11 @@ final class VastuGeometryMath
      * convex hull (Andrew's monotone chain + rotating calipers), but only
      * if the trace is actually close to rectangular: the fit is rejected
      * (null) when any original vertex sits farther than $toleranceFt from
-     * its nearest fitted corner, or when there are fewer than 3 vertices.
-     * A genuinely irregular plot is left uncorrected rather than forced
-     * into a rectangle it doesn't have.
+     * its nearest fitted corner, when there are fewer than 3 vertices, or
+     * when the convex hull itself has fewer than 4 vertices — a triangular
+     * hull (e.g. a 3-corner trace) has no 4th corner to snap to and must
+     * never be forced into a rectangle, same as any other genuinely
+     * irregular plot.
      *
      * @param list<array{x:float,y:float}> $vertices
      * @return array{corners: list<array{x:float,y:float}>, width_ft: float, height_ft: float, area_sqft: float}|null
@@ -329,7 +331,7 @@ final class VastuGeometryMath
 
         $hull = self::convexHull($vertices);
         $hullCount = count($hull);
-        if ($hullCount < 3) {
+        if ($hullCount < 4) {
             return null;
         }
 

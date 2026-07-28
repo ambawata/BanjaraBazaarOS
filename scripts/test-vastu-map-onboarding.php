@@ -78,10 +78,18 @@ $boundaryLatLng = [
 ];
 
 $service = new VastuMapOnboardingService();
+// This fixture is a perfect axis-aligned square, so fitBestRectangle()
+// will find a (zero-distance) fit and — per the preview-then-confirm
+// flow this class now uses — return only a preview unless confirmed:true
+// is passed. confirmed:true here simulates the user accepting, so this
+// part can still test actual persistence of the lat/long -> local-feet
+// conversion (which is this part's whole point); the preview-without-
+// persisting behavior itself is covered separately in Part 4 below.
 $plot = $service->createPlotFromMap(null, [
     'name' => 'Self-check equator square',
     'address' => '',
     'boundary_latlng' => $boundaryLatLng,
+    'confirmed' => true,
 ]);
 
 check('plot was created with an id', isset($plot['id']) && $plot['id'] > 0);
@@ -154,6 +162,53 @@ try {
 } catch (\RuntimeException $e) {
     check('rejects an empty plot name', true);
 }
+
+// -----------------------------------------------------------------------
+// Part 4 - preview-then-confirm flow for auto-corrected plots. Regression
+// test for a real bug: the plot used to be persisted on the FIRST call
+// (before the user ever saw/accepted the correction), so tapping "Phir se
+// trace karo" (reject) in the frontend left an orphaned row behind. Now
+// a fit found without confirmed:true must be a preview only — zero DB
+// writes — and only a confirmed:true re-POST of the same trace persists.
+// -----------------------------------------------------------------------
+fwrite(STDOUT, "\nPart 4 - preview-then-confirm (no orphan plot on reject)\n");
+
+$pdo = \Backend\Core\Database::connection();
+$countBefore = (int) $pdo->query('SELECT COUNT(*) FROM `vastu_plots`')->fetchColumn();
+
+// Same 200x200 ft equator square as Part 1, but one corner nudged 3 ft in
+// longitude — close enough to rectangular that fitBestRectangle() should
+// find and offer a correction (default tolerance is 8 ft).
+$nudgedBoundary = [
+    ['lat' => 0.0, 'lng' => 0.0],
+    ['lat' => 0.0, 'lng' => $degPerSide],
+    ['lat' => $degPerSide, 'lng' => ($sideFt + 3.0) / 364000.0],
+    ['lat' => $degPerSide, 'lng' => 0.0],
+];
+$previewPayload = ['name' => 'Self-check nudged rect (preview)', 'boundary_latlng' => $nudgedBoundary];
+
+// Simulates the initial trace + "Done" tap — should return a preview,
+// not persist anything (this is the "reject" path: the user never has
+// to actually reject anything server-side, because nothing was written).
+$preview = $service->createPlotFromMap(null, $previewPayload);
+check('preview response is flagged auto_corrected', ($preview['auto_corrected'] ?? false) === true);
+check('preview response is flagged preview (nothing persisted yet)', ($preview['preview'] ?? false) === true);
+check('preview response has no plot id', !isset($preview['id']));
+check('preview response carries corrected dimensions', isset($preview['dimensions']['width_ft'], $preview['dimensions']['height_ft']));
+
+$countAfterPreview = (int) $pdo->query('SELECT COUNT(*) FROM `vastu_plots`')->fetchColumn();
+check('reject path: the preview call alone inserts no plot row (no orphan)', $countAfterPreview === $countBefore);
+
+// Simulates the "✓ Sahi hai, aage badho" (confirm) tap — same payload,
+// confirmed:true. Only NOW should a row actually get written.
+$confirmedPayload = $previewPayload;
+$confirmedPayload['confirmed'] = true;
+$confirmed = $service->createPlotFromMap(null, $confirmedPayload);
+check('confirm response has a real plot id', isset($confirmed['id']) && $confirmed['id'] > 0);
+check('confirm response is still flagged auto_corrected', ($confirmed['auto_corrected'] ?? false) === true);
+
+$countAfterConfirm = (int) $pdo->query('SELECT COUNT(*) FROM `vastu_plots`')->fetchColumn();
+check('confirm path: exactly one plot row is inserted', $countAfterConfirm === $countBefore + 1);
 
 // -----------------------------------------------------------------------
 // Summary

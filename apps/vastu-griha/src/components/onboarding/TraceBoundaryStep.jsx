@@ -105,19 +105,22 @@ export default function TraceBoundaryStep({ center, addressLabel, onComplete }) 
     setSaving(true)
     setError(null)
     try {
-      const plot = await vastuMapOnboardingApi.createPlotFromMap({
+      // Nothing is persisted yet if this comes back as a preview (backend
+      // holds off writing the plot row until confirmed:true) — that's
+      // what lets "Phir se trace karo" below leave zero DB footprint.
+      const result = await vastuMapOnboardingApi.createPlotFromMap({
         name: plotName.trim(),
         address: addressLabel,
         boundary_latlng: points,
       })
 
-      if (plot.auto_corrected) {
-        setConfirmingPlot(plot)
+      if (result.preview) {
+        setConfirmingPlot(result)
         return
       }
 
-      const zoneGrid = await vastuMapOnboardingApi.getZoneGrid(plot.id)
-      onComplete(plot, zoneGrid, points)
+      const zoneGrid = await vastuMapOnboardingApi.getZoneGrid(result.id)
+      onComplete(result, zoneGrid, points)
     } catch (e) {
       setError(e.message || 'Plot save nahi ho paaya. Dobara try karo.')
     } finally {
@@ -129,8 +132,16 @@ export default function TraceBoundaryStep({ center, addressLabel, onComplete }) 
     setSaving(true)
     setError(null)
     try {
-      const zoneGrid = await vastuMapOnboardingApi.getZoneGrid(confirmingPlot.id)
-      onComplete(confirmingPlot, zoneGrid, points)
+      // Re-traces the same points with confirmed:true — the preview call
+      // above never wrote anything, so this is the actual (first) write.
+      const plot = await vastuMapOnboardingApi.createPlotFromMap({
+        name: plotName.trim(),
+        address: addressLabel,
+        boundary_latlng: points,
+        confirmed: true,
+      })
+      const zoneGrid = await vastuMapOnboardingApi.getZoneGrid(plot.id)
+      onComplete(plot, zoneGrid, points)
     } catch (e) {
       setError(e.message || 'Plot save nahi ho paaya. Dobara try karo.')
     } finally {

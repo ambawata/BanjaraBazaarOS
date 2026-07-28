@@ -156,6 +156,13 @@ check('clearly non-rectangular polygon is rejected (null)', $fitIrregular === nu
 
 check('fewer than 3 vertices is rejected (null)', Geo::fitBestRectangle([['x' => 0, 'y' => 0], ['x' => 10, 'y' => 10]], 8.0) === null);
 
+// A 3-corner trace's convex hull is a triangle — exactly 3 vertices, not
+// caught by the "< 3" guard above, which only rejects degenerate hulls.
+// Regression test for a real bug: this must NOT get forced into a
+// rectangle (a triangle has no 4th corner to snap to).
+$triangle = [['x' => 0, 'y' => 0], ['x' => 40, 'y' => 0], ['x' => 20, 'y' => 30]];
+check('3-corner triangular trace is rejected (null), not forced into a rectangle', Geo::fitBestRectangle($triangle, 8.0) === null);
+
 // -- Built-in AmbNiwas fixture (Tier 2 — satellite, cross-validated) --------
 // See docs/VastuGriha_Geometry_Specification_v0.1.md "Reference test case".
 // True North Rotation R = +23.8 deg (East). This block replicates exactly

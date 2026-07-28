@@ -39,10 +39,17 @@ final class VastuMapOnboardingService
     /**
      * POST /api/v1/vastu-geometry/plots/from-map
      *
-     * @param array<string,mixed> $payload {name, address?, boundary_latlng: [{lat, lng}, ...]}
-     * @return array<string,mixed> the created plot (same shape VastuGeometryService::createPlot
-     *                              returns), plus `auto_corrected` (bool) and, only when true,
-     *                              `dimensions` => {width_ft, height_ft} from fitBestRectangle().
+     * @param array<string,mixed> $payload {name, address?, boundary_latlng: [{lat, lng}, ...], confirmed?: bool}
+     * @return array<string,mixed> Either (a) a PREVIEW — when fitBestRectangle() found a
+     *                              correction and $payload['confirmed'] is not true, nothing is
+     *                              persisted yet and the response is just
+     *                              {auto_corrected: true, preview: true, dimensions: {width_ft, height_ft}}
+     *                              — or (b) the created plot (same shape VastuGeometryService::
+     *                              createPlot returns), plus `auto_corrected` (bool) and, only
+     *                              when true, `dimensions`. Case (b) happens either when no
+     *                              correction was found (nothing to confirm) or when the caller
+     *                              re-POSTs the same payload with confirmed:true after the user
+     *                              accepts the preview.
      */
     public function createPlotFromMap(?int $userId, array $payload): array
     {
@@ -93,6 +100,22 @@ final class VastuMapOnboardingService
 
         $tolerance = $this->settings->float('vastu_onboarding.rectangle_fit_tolerance_ft', 8.0);
         $fit = VastuGeometryMath::fitBestRectangle($localFtVertices, $tolerance);
+
+        // A fit found but not yet confirmed by the user is a PREVIEW only —
+        // nothing is persisted. This is what makes "Phir se trace karo"
+        // (reject) leave zero DB footprint: since nothing was ever
+        // written, there's nothing to clean up. The frontend re-POSTs
+        // here with the identical payload plus confirmed:true once the
+        // user accepts, which deterministically recomputes the same fit
+        // (pure function, same inputs) and this time actually persists it.
+        $confirmed = (bool) ($payload['confirmed'] ?? false);
+        if ($fit !== null && !$confirmed) {
+            return [
+                'auto_corrected' => true,
+                'preview' => true,
+                'dimensions' => ['width_ft' => $fit['width_ft'], 'height_ft' => $fit['height_ft']],
+            ];
+        }
 
         // true_north_rotation_r intentionally omitted — createPlot()
         // defaults it to 0.0 when absent, which is exactly correct here
