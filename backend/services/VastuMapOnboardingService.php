@@ -40,7 +40,9 @@ final class VastuMapOnboardingService
      * POST /api/v1/vastu-geometry/plots/from-map
      *
      * @param array<string,mixed> $payload {name, address?, boundary_latlng: [{lat, lng}, ...]}
-     * @return array<string,mixed> the created plot (same shape VastuGeometryService::createPlot returns)
+     * @return array<string,mixed> the created plot (same shape VastuGeometryService::createPlot
+     *                              returns), plus `auto_corrected` (bool) and, only when true,
+     *                              `dimensions` => {width_ft, height_ft} from fitBestRectangle().
      */
     public function createPlotFromMap(?int $userId, array $payload): array
     {
@@ -63,22 +65,34 @@ final class VastuMapOnboardingService
             ]), 422);
         }
 
-        // VastuGeometryService::createPlot() already has a coordinate_type
-        // 'latlon' branch (normalizeVertices()) that converts every vertex
-        // via VastuGeometryMath::latLongToLocalFeet() using the FIRST vertex
-        // as the lat0/lon0 local-planar origin, per spec Section 0.1 — this
-        // wrapper just reshapes {lat,lng} (Leaflet's convention) into the
-        // {lat,lon} shape that method already expects, and delegates
-        // straight to it. No geometry math is re-implemented here.
-        $boundaryVertices = [];
+        $points = [];
         foreach ($rawLatLng as $index => $point) {
             if (!is_array($point) || !isset($point['lat'], $point['lng']) || !is_numeric($point['lat']) || !is_numeric($point['lng'])) {
                 throw new RuntimeException(json_encode([
                     'errors' => ["boundary_latlng.$index" => 'Har corner ke paas lat aur lng dono hone chahiye.'],
                 ]), 422);
             }
-            $boundaryVertices[] = ['lat' => (float) $point['lat'], 'lon' => (float) $point['lng']];
+            $points[] = ['lat' => (float) $point['lat'], 'lng' => (float) $point['lng']];
         }
+
+        // Converted to local planar feet HERE, one step earlier than the
+        // original version of this method (which passed coordinate_type
+        // 'latlon' straight through and let VastuGeometryService::
+        // normalizeVertices() do this same conversion). Doing it here lets
+        // fitBestRectangle() run against the exact local-ft vertices before
+        // they're persisted — same lat0/lon0-as-first-vertex convention
+        // normalizeVertices() already uses (spec Section 0.1). The advanced
+        // geometry-tool's own 'latlon' path through normalizeVertices() is
+        // untouched by this change.
+        $lat0 = $points[0]['lat'];
+        $lon0 = $points[0]['lng'];
+        $localFtVertices = array_map(
+            static fn (array $p): array => VastuGeometryMath::latLongToLocalFeet($p['lat'], $p['lng'], $lat0, $lon0),
+            $points
+        );
+
+        $tolerance = $this->settings->float('vastu_onboarding.rectangle_fit_tolerance_ft', 8.0);
+        $fit = VastuGeometryMath::fitBestRectangle($localFtVertices, $tolerance);
 
         // true_north_rotation_r intentionally omitted — createPlot()
         // defaults it to 0.0 when absent, which is exactly correct here
@@ -86,12 +100,19 @@ final class VastuMapOnboardingService
         // docblock). confidence_tier is hardcoded, never taken from the
         // request, so this flow cannot accidentally claim a tier it didn't
         // actually achieve.
-        return $this->geometry->createPlot($userId, [
+        $plot = $this->geometry->createPlot($userId, [
             'name' => $displayName,
             'confidence_tier' => self::CONFIDENCE_TIER,
-            'coordinate_type' => 'latlon',
-            'boundary_vertices' => $boundaryVertices,
+            'coordinate_type' => 'local_ft',
+            'boundary_vertices' => $fit['corners'] ?? $localFtVertices,
         ]);
+
+        $plot['auto_corrected'] = $fit !== null;
+        if ($fit !== null) {
+            $plot['dimensions'] = ['width_ft' => $fit['width_ft'], 'height_ft' => $fit['height_ft']];
+        }
+
+        return $plot;
     }
 
     /**

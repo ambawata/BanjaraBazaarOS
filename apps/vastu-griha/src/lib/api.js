@@ -65,6 +65,11 @@ export const vastuVerdictApi = {
 // backend/services/VastuMapOnboardingService.php, which delegates to the
 // same VastuGeometryService/Math used above rather than duplicating logic.
 export const vastuMapOnboardingApi = {
+  // createPlotFromMap(payload: {name, address?, boundary_latlng: [{lat, lng}, ...]})
+  // Response (plot) also carries `auto_corrected` (bool) — true when the
+  // traced boundary was close enough to rectangular to snap-correct — and,
+  // only when true, `dimensions` => {width_ft, height_ft} for the
+  // confirmation card in TraceBoundaryStep.
   createPlotFromMap: (payload) => request('POST', '/api/v1/vastu-geometry/plots/from-map', payload),
   getZoneGrid: (plotId) => request('GET', `/api/v1/vastu-geometry/plots/${plotId}/zone-grid`),
 }

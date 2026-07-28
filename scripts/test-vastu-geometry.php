@@ -125,6 +125,37 @@ $corrected = Geo::applyOffsetToAllReadings([90.0, 355.0], $offset);
 check('applyOffsetToAllReadings shifts every raw reading by the offset', approx($corrected[0], 115.0));
 check('applyOffsetToAllReadings wraps past 360', approx($corrected[1], 20.0));
 
+// -- Map-onboarding addition: fitBestRectangle -------------------------------
+fwrite(STDOUT, "\nMap-onboarding addition - fitBestRectangle\n");
+
+$cleanRect = [['x' => 0, 'y' => 0], ['x' => 40, 'y' => 0], ['x' => 40, 'y' => 30], ['x' => 0, 'y' => 30]];
+$fit = Geo::fitBestRectangle($cleanRect, 8.0);
+check('clean rectangle fits and corrects to itself', $fit !== null);
+if ($fit !== null) {
+    check('clean rectangle width/height recovered (40 x 30)', approx($fit['width_ft'], 40.0, 0.01) && approx($fit['height_ft'], 30.0, 0.01));
+    check('clean rectangle area recovered (1200 sqft)', approx($fit['area_sqft'], 1200.0, 0.5));
+    check('clean rectangle fit returns 4 corners', count($fit['corners']) === 4);
+}
+
+$nudgedRect = [['x' => 0, 'y' => 0], ['x' => 40, 'y' => 0], ['x' => 43, 'y' => 30], ['x' => 0, 'y' => 30]]; // one corner nudged 3 ft off
+$fitNudged = Geo::fitBestRectangle($nudgedRect, 8.0);
+check('rectangle with a nudged corner still snaps back within tolerance', $fitNudged !== null);
+if ($fitNudged !== null) {
+    // The fitted rectangle bounds the outlier point rather than ignoring
+    // it, so dimensions grow by roughly the nudge amount (~3 ft), not a
+    // tight snap back to exactly 40 x 30 — that's the correct behavior of
+    // a minimum-area *bounding* rectangle (it must contain every hull
+    // point), so this checks it stays within the nudge's ballpark rather
+    // than expecting an exact match.
+    check('nudged rectangle stays close to the clean 40 x 30 fit', approx($fitNudged['width_ft'], 40.0, 5.0) && approx($fitNudged['height_ft'], 30.0, 5.0));
+}
+
+$irregular = [['x' => 0, 'y' => 0], ['x' => 40, 'y' => 0], ['x' => 40, 'y' => 15], ['x' => 20, 'y' => 30], ['x' => 0, 'y' => 15]]; // house-shaped pentagon
+$fitIrregular = Geo::fitBestRectangle($irregular, 8.0);
+check('clearly non-rectangular polygon is rejected (null)', $fitIrregular === null);
+
+check('fewer than 3 vertices is rejected (null)', Geo::fitBestRectangle([['x' => 0, 'y' => 0], ['x' => 10, 'y' => 10]], 8.0) === null);
+
 // -- Built-in AmbNiwas fixture (Tier 2 — satellite, cross-validated) --------
 // See docs/VastuGriha_Geometry_Specification_v0.1.md "Reference test case".
 // True North Rotation R = +23.8 deg (East). This block replicates exactly

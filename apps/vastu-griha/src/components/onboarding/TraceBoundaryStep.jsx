@@ -22,6 +22,10 @@ export default function TraceBoundaryStep({ center, addressLabel, onComplete }) 
   const [hasTappedOnce, setHasTappedOnce] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
+  // Set only when createPlotFromMap() comes back auto_corrected — holds
+  // the created plot (with its `dimensions`) until the user confirms the
+  // correction or asks to re-trace.
+  const [confirmingPlot, setConfirmingPlot] = useState(null)
 
   // First-use animated hint: a pulsing dot near the plot center, "yahan
   // tap karo", cleared the moment the user places their first real point.
@@ -106,6 +110,12 @@ export default function TraceBoundaryStep({ center, addressLabel, onComplete }) 
         address: addressLabel,
         boundary_latlng: points,
       })
+
+      if (plot.auto_corrected) {
+        setConfirmingPlot(plot)
+        return
+      }
+
       const zoneGrid = await vastuMapOnboardingApi.getZoneGrid(plot.id)
       onComplete(plot, zoneGrid, points)
     } catch (e) {
@@ -113,6 +123,24 @@ export default function TraceBoundaryStep({ center, addressLabel, onComplete }) 
     } finally {
       setSaving(false)
     }
+  }
+
+  async function confirmCorrection() {
+    setSaving(true)
+    setError(null)
+    try {
+      const zoneGrid = await vastuMapOnboardingApi.getZoneGrid(confirmingPlot.id)
+      onComplete(confirmingPlot, zoneGrid, points)
+    } catch (e) {
+      setError(e.message || 'Plot save nahi ho paaya. Dobara try karo.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  function retraceCorners() {
+    setConfirmingPlot(null)
+    setPoints([])
   }
 
   const canFinish = points.length >= MIN_CORNERS
@@ -147,23 +175,47 @@ export default function TraceBoundaryStep({ center, addressLabel, onComplete }) 
       <div className="px-4 py-4 bg-surface border-t border-surface3 space-y-3">
         {error && <p className="text-red text-sm">{error}</p>}
 
-        {canFinish && (
-          <input
-            type="text"
-            value={plotName}
-            onChange={e => setPlotName(e.target.value)}
-            placeholder="Ghar ka naam (e.g. Sharma Niwas)"
-            className="w-full px-4 py-3 rounded-xl border-2 border-surface3 bg-bg text-ink1 text-sm focus:outline-none focus:border-brand"
-          />
-        )}
+        {confirmingPlot ? (
+          <div className="bg-surface border border-surface3 rounded-xl p-4 space-y-3">
+            <p className="text-ink1 text-sm font-medium">
+              Plot size: {confirmingPlot.dimensions.width_ft.toFixed(1)} x {confirmingPlot.dimensions.height_ft.toFixed(1)} ft (auto-corrected)
+            </p>
+            <button
+              onClick={confirmCorrection}
+              disabled={saving}
+              className="w-full py-4 rounded-xl bg-brand-gradient text-white text-base font-semibold disabled:opacity-40"
+            >
+              {saving ? 'Save ho raha hai…' : '✓ Sahi hai, aage badho'}
+            </button>
+            <button
+              onClick={retraceCorners}
+              disabled={saving}
+              className="w-full py-3 rounded-xl border-2 border-surface3 text-ink1 text-sm font-medium disabled:opacity-40"
+            >
+              ↺ Phir se trace karo
+            </button>
+          </div>
+        ) : (
+          <>
+            {canFinish && (
+              <input
+                type="text"
+                value={plotName}
+                onChange={e => setPlotName(e.target.value)}
+                placeholder="Ghar ka naam (e.g. Sharma Niwas)"
+                className="w-full px-4 py-3 rounded-xl border-2 border-surface3 bg-bg text-ink1 text-sm focus:outline-none focus:border-brand"
+              />
+            )}
 
-        <button
-          onClick={handleDone}
-          disabled={!canFinish || saving}
-          className="w-full py-4 rounded-xl bg-brand-gradient text-white text-base font-semibold disabled:opacity-40"
-        >
-          {saving ? 'Save ho raha hai…' : canFinish ? '✓ Ho gaya (Done)' : `${points.length}/${MIN_CORNERS} corners tap karo`}
-        </button>
+            <button
+              onClick={handleDone}
+              disabled={!canFinish || saving}
+              className="w-full py-4 rounded-xl bg-brand-gradient text-white text-base font-semibold disabled:opacity-40"
+            >
+              {saving ? 'Save ho raha hai…' : canFinish ? '✓ Ho gaya (Done)' : `${points.length}/${MIN_CORNERS} corners tap karo`}
+            </button>
+          </>
+        )}
       </div>
     </div>
   )
