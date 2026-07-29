@@ -3,6 +3,7 @@ import AddressSearchStep from '../components/onboarding/AddressSearchStep'
 import TraceBoundaryStep from '../components/onboarding/TraceBoundaryStep'
 import RoomTaggingStep from '../components/onboarding/RoomTaggingStep'
 import ResultsStep from '../components/onboarding/ResultsStep'
+import './meraGhar.css'
 
 // Consumer-friendly onboarding wizard — the "easy mode" alternative to
 // /vastu-griha/geometry-tool (which stays exactly as-is, untouched, for
@@ -44,7 +45,7 @@ export default function MyHomeWizardPage() {
   }
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="mera-ghar h-full flex flex-col">
       <StepProgress step={step} />
 
       <div className="flex-1 overflow-y-auto py-6">
@@ -63,12 +64,12 @@ export default function MyHomeWizardPage() {
 
 function StepProgress({ step }) {
   return (
-    <div className="flex items-center justify-center gap-2 py-3 bg-surface border-b border-surface3">
+    <div className="flex items-center justify-center gap-2 py-3 bg-[var(--mg-card)] border-b border-[var(--mg-border)]">
       {[1, 2, 3, 4].map(n => (
         <div
           key={n}
           className={`h-1.5 rounded-full transition-all ${
-            n === step ? 'w-8 bg-brand' : n < step ? 'w-4 bg-brand' : 'w-4 bg-surface3'
+            n === step ? 'w-8 bg-[var(--mg-accent)]' : n < step ? 'w-4 bg-[var(--mg-accent)]' : 'w-4 bg-[var(--mg-border)]'
           }`}
         />
       ))}

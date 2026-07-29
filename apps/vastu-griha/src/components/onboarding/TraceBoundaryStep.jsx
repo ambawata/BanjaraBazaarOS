@@ -74,8 +74,8 @@ export default function TraceBoundaryStep({ center, addressLabel, onComplete }) 
     layers.markers = points.map((p, i) =>
       L.circleMarker([p.lat, p.lng], {
         radius: 9,
-        color: '#5A1FB3',
-        fillColor: '#5D35AE',
+        color: '#E08A3C',
+        fillColor: '#D97B26',
         fillOpacity: 1,
         weight: 2,
       }).bindTooltip(`${i + 1}`, { permanent: true, direction: 'center', className: 'onboarding-corner-label' }).addTo(map)
@@ -83,9 +83,9 @@ export default function TraceBoundaryStep({ center, addressLabel, onComplete }) 
 
     if (points.length >= 2) {
       layers.polygon = L.polygon(points.map(p => [p.lat, p.lng]), {
-        color: '#5A1FB3',
+        color: '#E08A3C',
         weight: 3,
-        fillColor: '#5D35AE',
+        fillColor: '#D97B26',
         fillOpacity: 0.25,
       }).addTo(map)
     }
@@ -158,9 +158,9 @@ export default function TraceBoundaryStep({ center, addressLabel, onComplete }) 
 
   return (
     <div className="flex flex-col h-full">
-      <div className="px-4 py-3 bg-surface border-b border-surface3">
-        <h2 className="text-ink1 font-bold text-lg">Apne plot ke corners pe tap karo</h2>
-        <p className="text-ink3 text-xs">Tap your plot's corners — kam se kam {MIN_CORNERS} points</p>
+      <div className="px-4 py-3 bg-[var(--mg-card)] border-b border-[var(--mg-border)]">
+        <h2 className="mg-heading text-lg">Apne plot ke corners pe tap karo</h2>
+        <p className="text-[var(--mg-ink3)] text-xs">Tap your plot's corners — kam se kam {MIN_CORNERS} points</p>
       </div>
 
       <div className="relative flex-1 min-h-[360px]">
@@ -168,7 +168,7 @@ export default function TraceBoundaryStep({ center, addressLabel, onComplete }) 
 
         <button
           onClick={toggleSatellite}
-          className="absolute top-3 right-3 z-[1000] px-3 py-2 rounded-lg bg-surface shadow-lg text-xs font-medium text-ink1"
+          className="absolute top-3 right-3 z-[1000] px-3 py-2 rounded-full bg-[var(--mg-card)] border border-[var(--mg-border)] shadow-md text-xs font-medium text-[var(--mg-ink1)]"
         >
           {satelliteOn ? '🗺️ Street view' : '🛰️ Satellite view'}
         </button>
@@ -176,32 +176,32 @@ export default function TraceBoundaryStep({ center, addressLabel, onComplete }) 
         {points.length > 0 && (
           <button
             onClick={undoLastPoint}
-            className="absolute top-3 left-3 z-[1000] px-3 py-2 rounded-lg bg-surface shadow-lg text-xs font-medium text-ink1"
+            className="absolute top-3 left-3 z-[1000] px-3 py-2 rounded-full bg-[var(--mg-card)] border border-[var(--mg-border)] shadow-md text-xs font-medium text-[var(--mg-ink1)]"
           >
             ↩ Undo
           </button>
         )}
       </div>
 
-      <div className="px-4 py-4 bg-surface border-t border-surface3 space-y-3">
-        {error && <p className="text-red text-sm">{error}</p>}
+      <div className="px-4 py-4 bg-[var(--mg-card)] border-t border-[var(--mg-border)] space-y-3">
+        {error && <p className="text-[var(--mg-danger)] text-sm">{error}</p>}
 
         {confirmingPlot ? (
-          <div className="bg-surface border border-surface3 rounded-xl p-4 space-y-3">
-            <p className="text-ink1 text-sm font-medium">
-              Plot size: {confirmingPlot.dimensions.width_ft.toFixed(1)} x {confirmingPlot.dimensions.height_ft.toFixed(1)} ft (auto-corrected)
+          <div className="mg-card p-4 space-y-3">
+            <p className="text-[var(--mg-ink1)] text-sm font-medium">
+              Plot size: <span className="mg-mono">{confirmingPlot.dimensions.width_ft.toFixed(1)} x {confirmingPlot.dimensions.height_ft.toFixed(1)} ft</span> (auto-corrected)
             </p>
             <button
               onClick={confirmCorrection}
               disabled={saving}
-              className="w-full py-4 rounded-xl bg-brand-gradient text-white text-base font-semibold disabled:opacity-40"
+              className="mg-btn-primary w-full py-4 text-base disabled:opacity-40"
             >
               {saving ? 'Save ho raha hai…' : '✓ Sahi hai, aage badho'}
             </button>
             <button
               onClick={retraceCorners}
               disabled={saving}
-              className="w-full py-3 rounded-xl border-2 border-surface3 text-ink1 text-sm font-medium disabled:opacity-40"
+              className="mg-btn-secondary w-full py-3 text-sm disabled:opacity-40"
             >
               ↺ Phir se trace karo
             </button>
@@ -214,14 +214,14 @@ export default function TraceBoundaryStep({ center, addressLabel, onComplete }) 
                 value={plotName}
                 onChange={e => setPlotName(e.target.value)}
                 placeholder="Ghar ka naam (e.g. Sharma Niwas)"
-                className="w-full px-4 py-3 rounded-xl border-2 border-surface3 bg-bg text-ink1 text-sm focus:outline-none focus:border-brand"
+                className="mg-input w-full px-4 py-3 text-sm focus:outline-none"
               />
             )}
 
             <button
               onClick={handleDone}
               disabled={!canFinish || saving}
-              className="w-full py-4 rounded-xl bg-brand-gradient text-white text-base font-semibold disabled:opacity-40"
+              className="mg-btn-primary w-full py-4 text-base disabled:opacity-40"
             >
               {saving ? 'Save ho raha hai…' : canFinish ? '✓ Ho gaya (Done)' : `${points.length}/${MIN_CORNERS} corners tap karo`}
             </button>

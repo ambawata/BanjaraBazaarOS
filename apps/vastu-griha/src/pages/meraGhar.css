@@ -1,0 +1,99 @@
+/* "Mera Ghar" onboarding wizard — scoped warm cream/orange restyle.
+   Every rule here nests under .mera-ghar, so nothing outside this
+   wizard's own component tree is affected. tailwind.config.js and the
+   app's global src/index.css are both untouched — GeometryToolPage,
+   VerdictReportPage, and everything outside this app keep their
+   existing purple/white look exactly as before. */
+
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
+
+.mera-ghar {
+  --mg-bg: #EFE8D8;
+  --mg-card: #FCF8F0;
+  --mg-accent: #E08A3C;
+  --mg-accent-hover: #C96F24;
+  --mg-accent-dim: rgba(224, 138, 60, 0.14);
+  --mg-ink1: #3A2E22;
+  --mg-ink2: #8A7A5C;
+  --mg-ink3: #B3A78F;
+  --mg-border: #EEE4D2;
+  --mg-danger: #C24545;
+  --mg-danger-dim: rgba(194, 69, 69, 0.12);
+  --mg-success: #3D8B5F;
+  --mg-success-dim: rgba(61, 139, 95, 0.12);
+  --mg-amber: #C08A1E;
+
+  background-color: var(--mg-bg);
+  background-image: radial-gradient(circle, rgba(58, 46, 34, 0.14) 1px, transparent 1.5px);
+  background-size: 16px 16px;
+  color: var(--mg-ink1);
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+.mera-ghar .mg-heading {
+  font-family: 'Poppins', system-ui, sans-serif;
+  font-weight: 700;
+  color: var(--mg-ink1);
+}
+
+.mera-ghar .mg-mono {
+  font-family: 'DM Mono', monospace;
+}
+
+.mera-ghar .mg-card {
+  background: var(--mg-card);
+  border: 1px solid var(--mg-border);
+  border-radius: 18px;
+  box-shadow: 0 4px 16px rgba(58, 46, 34, 0.08);
+}
+
+.mera-ghar .mg-btn-primary {
+  background: linear-gradient(135deg, #E08A3C, #D97B26);
+  color: #FFFFFF;
+  font-weight: 700;
+  font-family: 'Inter', system-ui, sans-serif;
+  border: none;
+  border-radius: 9999px;
+  transition: filter 0.15s ease;
+}
+.mera-ghar .mg-btn-primary:hover:not(:disabled) { filter: brightness(0.95); }
+.mera-ghar .mg-btn-primary:active:not(:disabled) { background: linear-gradient(135deg, #C96F24, #C96F24); }
+.mera-ghar .mg-btn-primary:disabled { opacity: 0.45; }
+
+.mera-ghar .mg-btn-secondary {
+  background: var(--mg-card);
+  border: 1.5px solid var(--mg-border);
+  color: var(--mg-ink1);
+  font-weight: 600;
+  border-radius: 9999px;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+.mera-ghar .mg-btn-secondary:hover:not(:disabled) { border-color: var(--mg-accent); color: var(--mg-accent-hover); }
+.mera-ghar .mg-btn-secondary:disabled { opacity: 0.45; }
+
+.mera-ghar .mg-btn-ghost { color: var(--mg-ink3); transition: color 0.15s ease; }
+.mera-ghar .mg-btn-ghost:hover { color: var(--mg-accent-hover); }
+
+.mera-ghar .mg-input {
+  background: var(--mg-card);
+  border: 1.5px solid var(--mg-border);
+  color: var(--mg-ink1);
+  border-radius: 14px;
+}
+.mera-ghar .mg-input:focus { outline: none; border-color: var(--mg-accent); }
+.mera-ghar .mg-input::placeholder { color: var(--mg-ink3); }
+
+/* Overrides the global purple first-tap pulse dot / corner-label
+   (defined app-wide in src/index.css) for markers Leaflet renders
+   inside this wizard's map only — wins on specificity via the
+   .mera-ghar ancestor, index.css itself is never edited. */
+.mera-ghar .onboarding-pulse-dot {
+  background: var(--mg-accent);
+  box-shadow: 0 0 0 0 rgba(224, 138, 60, 0.6);
+  animation: mera-ghar-pulse 1.5s infinite;
+}
+@keyframes mera-ghar-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(224, 138, 60, 0.6); }
+  70%  { box-shadow: 0 0 0 20px rgba(224, 138, 60, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(224, 138, 60, 0); }
+}

@@ -78,8 +78,8 @@ export default function RoomTaggingStep({ plot, zoneGrid, onComplete, onSkip }) 
   return (
     <div className="max-w-lg mx-auto space-y-5 px-4 py-4">
       <div className="text-center space-y-1">
-        <h1 className="text-ink1 text-2xl font-bold">Apne rooms batao</h1>
-        <p className="text-ink3 text-sm">Tell us about your rooms (optional)</p>
+        <h1 className="mg-heading text-2xl">Apne rooms batao</h1>
+        <p className="text-[var(--mg-ink3)] text-sm">Tell us about your rooms (optional)</p>
       </div>
 
       {/* Grid, not a horizontally-scrolling row — a scrollable single row
@@ -93,10 +93,10 @@ export default function RoomTaggingStep({ plot, zoneGrid, onComplete, onSkip }) 
           <button
             key={rt.key}
             onClick={() => setSelectedRoomType(rt.key)}
-            className={`flex flex-col items-center gap-1 px-2 py-2.5 rounded-xl border-2 text-xs font-medium ${
+            className={`flex flex-col items-center gap-1 px-2 py-2.5 rounded-[16px] border-2 text-xs font-medium ${
               selectedRoomType === rt.key
-                ? 'border-brand bg-brandDim text-brand'
-                : 'border-surface3 bg-surface text-ink2'
+                ? 'border-[var(--mg-accent)] bg-[var(--mg-accent-dim)] text-[var(--mg-accent-hover)]'
+                : 'border-[var(--mg-border)] bg-[var(--mg-card)] text-[var(--mg-ink2)]'
             }`}
           >
             <span className="text-2xl">{rt.emoji}</span>
@@ -106,18 +106,18 @@ export default function RoomTaggingStep({ plot, zoneGrid, onComplete, onSkip }) 
       </div>
 
       {selectedRoomType && (
-        <p className="text-brand text-sm text-center font-medium">
+        <p className="text-[var(--mg-accent-hover)] text-sm text-center font-medium">
           Ab neeche grid mein tap karo jahan {ROOM_TYPES.find(r => r.key === selectedRoomType).label} hai
         </p>
       )}
 
       {/* Visual-reference-only 3x3 grid — compass points shown subtly, no
           technical zone_16/zone_32 names anywhere on this screen. */}
-      <div className="relative aspect-square bg-surface2 rounded-xl border border-surface3 grid grid-cols-3 grid-rows-3 gap-1 p-2">
-        <span className="absolute top-1 left-1/2 -translate-x-1/2 text-ink3 text-[10px]">N</span>
-        <span className="absolute bottom-1 left-1/2 -translate-x-1/2 text-ink3 text-[10px]">S</span>
-        <span className="absolute left-1 top-1/2 -translate-y-1/2 text-ink3 text-[10px]">W</span>
-        <span className="absolute right-1 top-1/2 -translate-y-1/2 text-ink3 text-[10px]">E</span>
+      <div className="relative aspect-square bg-[var(--mg-bg)] rounded-[16px] border border-[var(--mg-border)] grid grid-cols-3 grid-rows-3 gap-1 p-2">
+        <span className="absolute top-1 left-1/2 -translate-x-1/2 text-[var(--mg-ink3)] text-[10px]">N</span>
+        <span className="absolute bottom-1 left-1/2 -translate-x-1/2 text-[var(--mg-ink3)] text-[10px]">S</span>
+        <span className="absolute left-1 top-1/2 -translate-y-1/2 text-[var(--mg-ink3)] text-[10px]">W</span>
+        <span className="absolute right-1 top-1/2 -translate-y-1/2 text-[var(--mg-ink3)] text-[10px]">E</span>
 
         {Array.from({ length: 9 }).map((_, i) => {
           const row = Math.floor(i / 3)
@@ -128,9 +128,9 @@ export default function RoomTaggingStep({ plot, zoneGrid, onComplete, onSkip }) 
               key={i}
               onClick={() => handleCellTap(row, col)}
               disabled={!selectedRoomType}
-              className={`rounded-lg flex flex-wrap items-center justify-center gap-0.5 p-1 ${
-                selectedRoomType ? 'bg-surface hover:bg-brandDim cursor-pointer' : 'bg-surface'
-              } ${row === 1 && col === 1 ? 'border border-dashed border-surface3' : ''}`}
+              className={`rounded-[10px] flex flex-wrap items-center justify-center gap-0.5 p-1 ${
+                selectedRoomType ? 'bg-[var(--mg-card)] hover:bg-[var(--mg-accent-dim)] cursor-pointer' : 'bg-[var(--mg-card)]'
+              } ${row === 1 && col === 1 ? 'border border-dashed border-[var(--mg-border)]' : ''}`}
             >
               {roomsHere.map((r, idx) => (
                 <span key={idx} className="text-xl">{r.emoji}</span>
@@ -143,25 +143,25 @@ export default function RoomTaggingStep({ plot, zoneGrid, onComplete, onSkip }) 
       {taggedRooms.length > 0 && (
         <div className="space-y-1.5">
           {taggedRooms.map((r, i) => (
-            <div key={i} className="flex items-center justify-between bg-surface border border-surface3 rounded-lg px-3 py-2 text-sm">
+            <div key={i} className="flex items-center justify-between bg-[var(--mg-card)] border border-[var(--mg-border)] rounded-[12px] px-3 py-2 text-sm">
               <span>{r.emoji} {r.label}</span>
-              <button onClick={() => removeTag(i)} className="text-ink3 text-xs">✕ hatao</button>
+              <button onClick={() => removeTag(i)} className="mg-btn-ghost text-xs">✕ hatao</button>
             </div>
           ))}
         </div>
       )}
 
-      {error && <p className="text-red text-sm text-center">{error}</p>}
+      {error && <p className="text-[var(--mg-danger)] text-sm text-center">{error}</p>}
 
       <div className="space-y-2">
         <button
           onClick={handleContinue}
           disabled={saving}
-          className="w-full py-4 rounded-xl bg-brand-gradient text-white text-base font-semibold disabled:opacity-50"
+          className="mg-btn-primary w-full py-4 text-base disabled:opacity-50"
         >
           {saving ? 'Save ho raha hai…' : 'Aage badho'}
         </button>
-        <button onClick={onSkip} className="w-full py-2 text-ink3 text-sm">
+        <button onClick={onSkip} className="mg-btn-ghost w-full py-2 text-sm">
           Baad mein karunga (skip)
         </button>
       </div>
