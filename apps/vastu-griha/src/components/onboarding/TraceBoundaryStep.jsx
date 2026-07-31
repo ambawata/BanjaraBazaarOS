@@ -158,69 +158,74 @@ export default function TraceBoundaryStep({ center, addressLabel, onComplete }) 
 
   return (
     <>
-      <div ref={containerRef} className="mg-map-fill" />
+      <div ref={containerRef} className="w-full h-full" />
 
-      <div className="mg-hint">
+      <div className="hint">
         <b>Apne plot ke corners pe tap karo</b><br />
         Tap your plot's corners — kam se kam {MIN_CORNERS} points
       </div>
 
-      <div className="mg-zoombar">
+      <div className="zoombar">
         <span>{points.length}/{MIN_CORNERS}</span>
-        <div className="mg-zbsep" />
-        <button type="button" className="mg-zbtn" onClick={toggleSatellite}>
+        <div className="zbsep" />
+        <button type="button" className="txt" onClick={toggleSatellite}>
           {satelliteOn ? '🗺️ Street' : '🛰️ Satellite'}
         </button>
-        <div className="mg-zbsep" />
-        <button type="button" className="mg-zbtn" onClick={undoLastPoint} disabled={points.length === 0}>
+        <div className="zbsep" />
+        <button type="button" className="txt" onClick={undoLastPoint} disabled={points.length === 0}>
           ↩ Undo
         </button>
       </div>
 
-      <div className="mg-map-footer">
-        {error && <p className="text-[var(--mg-danger)] text-sm mb-2">{error}</p>}
+      <div className="st-card-wrap anchor-bottom">
+        <div className="st-card">
+          {error && <p className="text-[var(--danger)] text-sm mb-2">{error}</p>}
 
-        {confirmingPlot ? (
-          <div className="space-y-3">
-            <p className="text-[var(--mg-ink1)] text-sm font-medium">
-              Plot size: <span className="mg-mono">{confirmingPlot.dimensions.width_ft.toFixed(1)} x {confirmingPlot.dimensions.height_ft.toFixed(1)} ft</span> (auto-corrected)
-            </p>
-            <button
-              onClick={confirmCorrection}
-              disabled={saving}
-              className="mg-btn-primary w-full py-3.5 text-base disabled:opacity-40"
-            >
-              {saving ? 'Save ho raha hai…' : '✓ Sahi hai, aage badho'}
-            </button>
-            <button
-              onClick={retraceCorners}
-              disabled={saving}
-              className="mg-btn-secondary w-full py-2.5 text-sm disabled:opacity-40"
-            >
-              ↺ Phir se trace karo
-            </button>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {canFinish && (
-              <input
-                type="text"
-                value={plotName}
-                onChange={e => setPlotName(e.target.value)}
-                placeholder="Ghar ka naam (e.g. Sharma Niwas)"
-                className="mg-input w-full px-4 py-3 text-sm focus:outline-none"
-              />
-            )}
+          {confirmingPlot ? (
+            <>
+              <p className="text-[var(--ink)] text-sm font-medium mb-3">
+                Plot size: <span style={{ fontFamily: 'var(--fm)' }}>{confirmingPlot.dimensions.width_ft.toFixed(1)} x {confirmingPlot.dimensions.height_ft.toFixed(1)} ft</span> (auto-corrected)
+              </p>
+              <div className="st-btnrow" style={{ flexDirection: 'column' }}>
+                <button
+                  onClick={confirmCorrection}
+                  disabled={saving}
+                  className="btn cta on"
+                >
+                  {saving ? 'Save ho raha hai…' : '✓ Sahi hai, aage badho'}
+                </button>
+                <button
+                  onClick={retraceCorners}
+                  disabled={saving}
+                  className="btn cta"
+                >
+                  ↺ Phir se trace karo
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              {canFinish && (
+                <input
+                  type="text"
+                  value={plotName}
+                  onChange={e => setPlotName(e.target.value)}
+                  placeholder="Ghar ka naam (e.g. Sharma Niwas)"
+                  className="field mb-3"
+                />
+              )}
 
-            <button
-              onClick={handleDone}
-              disabled={!canFinish || saving}
-              className="mg-btn-primary w-full py-3.5 text-base disabled:opacity-40"
-            >
-              {saving ? 'Save ho raha hai…' : canFinish ? '✓ Ho gaya (Done)' : `${points.length}/${MIN_CORNERS} corners tap karo`}
-            </button>
-          </div>
-        )}
+              <button
+                onClick={handleDone}
+                disabled={!canFinish || saving}
+                className="btn cta on"
+                style={{ width: '100%' }}
+              >
+                {saving ? 'Save ho raha hai…' : canFinish ? '✓ Ho gaya (Done)' : `${points.length}/${MIN_CORNERS} corners tap karo`}
+              </button>
+            </>
+          )}
+        </div>
       </div>
     </>
   )

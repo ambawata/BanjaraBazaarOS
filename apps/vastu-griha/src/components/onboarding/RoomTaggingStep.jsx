@@ -4,14 +4,6 @@ import { ROOM_TYPES } from '../../config/roomIcons'
 
 const CELL_SIZE_FT = 10 // synthetic room polygon half-width around a tapped cell center
 
-// 3x3 visual grid, row-major, matching the backend's zone-grid reading
-// order (north row first, west column first — see
-// VastuMapOnboardingService::getZoneGrid docblock). Compass points shown
-// subtly instead of technical zone names, per task requirement — the
-// actual zone8 string ("NE", "SW", etc.) IS used under the hood for
-// matching/labeling in Step 4, just not surfaced as jargon here.
-const GRID_COMPASS_HINT = ['N', '', '', '', '', '', '', '', '']
-
 export default function RoomTaggingStep({ plot, zoneGrid, onComplete, onSkip }) {
   const [selectedRoomType, setSelectedRoomType] = useState(null)
   const [taggedRooms, setTaggedRooms] = useState([]) // [{ roomTypeKey, label, emoji, zone, row, col }]
@@ -76,11 +68,9 @@ export default function RoomTaggingStep({ plot, zoneGrid, onComplete, onSkip }) 
   }
 
   return (
-    <div className="space-y-5">
-      <div className="text-center space-y-1">
-        <h1 className="mg-heading text-2xl">Apne rooms batao</h1>
-        <p className="text-[var(--mg-ink3)] text-sm">Tell us about your rooms (optional)</p>
-      </div>
+    <div>
+      <h3>Apne rooms batao</h3>
+      <p className="st-sub">Tell us about your rooms (optional)</p>
 
       {/* Grid, not a horizontally-scrolling row — a scrollable single row
           silently clipped "Staircase" off-screen on narrow/mobile widths
@@ -88,15 +78,15 @@ export default function RoomTaggingStep({ plot, zoneGrid, onComplete, onSkip }) 
           3-column grid guarantees all 6 room types are always visible
           and reachable, at both mobile and desktop widths, with no
           scroll interaction required. */}
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 gap-2 mb-3">
         {ROOM_TYPES.map(rt => (
           <button
             key={rt.key}
             onClick={() => setSelectedRoomType(rt.key)}
-            className={`flex flex-col items-center gap-1 px-2 py-2.5 rounded-[16px] border-2 text-xs font-medium ${
+            className={`flex flex-col items-center gap-1 px-2 py-2.5 rounded-[10px] border text-xs font-medium ${
               selectedRoomType === rt.key
-                ? 'border-[var(--mg-accent)] bg-[var(--mg-accent-dim)] text-[var(--mg-accent-hover)]'
-                : 'border-[var(--mg-border)] bg-[var(--mg-card)] text-[var(--mg-ink2)]'
+                ? 'border-[var(--orange)] bg-[var(--orange-dim)] text-[var(--orange-dark)]'
+                : 'border-[var(--line)] bg-[#FBF7EE] text-[var(--ink-soft)]'
             }`}
           >
             <span className="text-2xl">{rt.emoji}</span>
@@ -106,18 +96,18 @@ export default function RoomTaggingStep({ plot, zoneGrid, onComplete, onSkip }) 
       </div>
 
       {selectedRoomType && (
-        <p className="text-[var(--mg-accent-hover)] text-sm text-center font-medium">
+        <p className="text-[var(--orange-dark)] text-sm text-center font-medium mb-3">
           Ab neeche grid mein tap karo jahan {ROOM_TYPES.find(r => r.key === selectedRoomType).label} hai
         </p>
       )}
 
       {/* Visual-reference-only 3x3 grid — compass points shown subtly, no
           technical zone_16/zone_32 names anywhere on this screen. */}
-      <div className="relative aspect-square bg-[var(--mg-bg)] rounded-[16px] border border-[var(--mg-border)] grid grid-cols-3 grid-rows-3 gap-1 p-2">
-        <span className="absolute top-1 left-1/2 -translate-x-1/2 text-[var(--mg-ink3)] text-[10px]">N</span>
-        <span className="absolute bottom-1 left-1/2 -translate-x-1/2 text-[var(--mg-ink3)] text-[10px]">S</span>
-        <span className="absolute left-1 top-1/2 -translate-y-1/2 text-[var(--mg-ink3)] text-[10px]">W</span>
-        <span className="absolute right-1 top-1/2 -translate-y-1/2 text-[var(--mg-ink3)] text-[10px]">E</span>
+      <div className="relative aspect-square bg-[#FBF7EE] rounded-[9px] border border-[var(--line)] grid grid-cols-3 grid-rows-3 gap-1 p-2 mb-3">
+        <span className="absolute top-1 left-1/2 -translate-x-1/2 text-[var(--ink-faint)] text-[10px]">N</span>
+        <span className="absolute bottom-1 left-1/2 -translate-x-1/2 text-[var(--ink-faint)] text-[10px]">S</span>
+        <span className="absolute left-1 top-1/2 -translate-y-1/2 text-[var(--ink-faint)] text-[10px]">W</span>
+        <span className="absolute right-1 top-1/2 -translate-y-1/2 text-[var(--ink-faint)] text-[10px]">E</span>
 
         {Array.from({ length: 9 }).map((_, i) => {
           const row = Math.floor(i / 3)
@@ -128,9 +118,9 @@ export default function RoomTaggingStep({ plot, zoneGrid, onComplete, onSkip }) 
               key={i}
               onClick={() => handleCellTap(row, col)}
               disabled={!selectedRoomType}
-              className={`rounded-[10px] flex flex-wrap items-center justify-center gap-0.5 p-1 ${
-                selectedRoomType ? 'bg-[var(--mg-card)] hover:bg-[var(--mg-accent-dim)] cursor-pointer' : 'bg-[var(--mg-card)]'
-              } ${row === 1 && col === 1 ? 'border border-dashed border-[var(--mg-border)]' : ''}`}
+              className={`rounded-[7px] flex flex-wrap items-center justify-center gap-0.5 p-1 ${
+                selectedRoomType ? 'bg-white hover:bg-[var(--orange-dim)] cursor-pointer' : 'bg-white'
+              } ${row === 1 && col === 1 ? 'border border-dashed border-[var(--line)]' : ''}`}
             >
               {roomsHere.map((r, idx) => (
                 <span key={idx} className="text-xl">{r.emoji}</span>
@@ -141,27 +131,27 @@ export default function RoomTaggingStep({ plot, zoneGrid, onComplete, onSkip }) 
       </div>
 
       {taggedRooms.length > 0 && (
-        <div className="space-y-1.5">
+        <div className="space-y-1.5 mb-3">
           {taggedRooms.map((r, i) => (
-            <div key={i} className="flex items-center justify-between bg-[var(--mg-card)] border border-[var(--mg-border)] rounded-[12px] px-3 py-2 text-sm">
+            <div key={i} className="flex items-center justify-between bg-[#FBF7EE] border border-[var(--line)] rounded-[9px] px-3 py-2 text-sm">
               <span>{r.emoji} {r.label}</span>
-              <button onClick={() => removeTag(i)} className="mg-btn-ghost text-xs">✕ hatao</button>
+              <button onClick={() => removeTag(i)} className="text-xs text-[var(--ink-faint)] hover:text-[var(--orange-dark)]">✕ hatao</button>
             </div>
           ))}
         </div>
       )}
 
-      {error && <p className="text-[var(--mg-danger)] text-sm text-center">{error}</p>}
+      {error && <p className="text-[var(--danger)] text-sm text-center mb-3">{error}</p>}
 
-      <div className="space-y-2">
+      <div className="st-btnrow" style={{ flexDirection: 'column', marginTop: 4 }}>
         <button
           onClick={handleContinue}
           disabled={saving}
-          className="mg-btn-primary w-full py-4 text-base disabled:opacity-50"
+          className="btn cta on"
         >
           {saving ? 'Save ho raha hai…' : 'Aage badho'}
         </button>
-        <button onClick={onSkip} className="mg-btn-ghost w-full py-2 text-sm">
+        <button onClick={onSkip} className="btn cta">
           Baad mein karunga (skip)
         </button>
       </div>

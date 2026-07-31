@@ -16,11 +16,11 @@ import './meraGhar.css'
 // backend (VastuMapOnboardingService) still computes all of it, this page
 // and its child steps never render any of it.
 //
-// Shell chrome (docked sidebar / floating tool rail / dot-grid paper
-// canvas) is styled after the reference Vastu Griha editor app so the
-// wizard feels like the same product family — see meraGhar.css. Only the
-// visual frame is borrowed; the step-by-step state machine below is
-// unchanged.
+// Shell chrome below reuses the reference Vastu Griha app's own class
+// names and CSS verbatim (.sidebar/.sb-*/.zoombar/.toolrail/.st-card —
+// see meraGhar.css header comment for the short list of adaptations that
+// were unavoidable). Only the visual frame is borrowed; the step-by-step
+// state machine is unchanged.
 const STEPS = [
   { n: 1, label: 'Address', desc: 'Apna address search karo ya current location use karo.', icon: 'pin' },
   { n: 2, label: 'Boundary', desc: 'Map par apne plot ke corners pe tap karo.', icon: 'trace' },
@@ -28,7 +28,7 @@ const STEPS = [
   { n: 4, label: 'Result', desc: 'Apna Vastu result aur tips dekho.', icon: 'check' },
 ]
 
-const RING_CIRCUMFERENCE = 84.8 // 2*PI*13.5, matches the reference score-ring math
+const RING_CIRCUMFERENCE = 84.8 // 2*PI*13.5 — same ring math as the reference's .sb-scorewrap
 
 export default function MyHomeWizardPage() {
   const [step, setStep] = useState(1)
@@ -65,23 +65,23 @@ export default function MyHomeWizardPage() {
   const dashoffset = RING_CIRCUMFERENCE * (1 - step / STEPS.length)
 
   return (
-    <div className="mera-ghar mg-shell">
-      <button className="mg-sbToggle" onClick={() => setSidebarOpen(true)} aria-label="Menu">
+    <div className="mera-ghar">
+      <button className="sbToggle" onClick={() => setSidebarOpen(true)} aria-label="Menu">
         <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
       </button>
-      <div className={`mg-sbBackdrop ${sidebarOpen ? 'mg-show' : ''}`} onClick={() => setSidebarOpen(false)} />
+      <div className={`sbBackdrop ${sidebarOpen ? 'show' : ''}`} onClick={() => setSidebarOpen(false)} />
 
-      <aside className={`mg-sidebar ${sidebarOpen ? 'mg-open' : ''}`}>
-        <div className="mg-sb-top">
-          <div className="mg-sb-brand">
-            <div className="mg-logo">MG</div>
-            <div className="mg-sb-brand-text">
-              <span className="mg-sb-title">Mera Ghar</span>
-              <span className="mg-sb-sub">VASTU GRIHA · EASY MODE</span>
+      <aside className={`sidebar ${sidebarOpen ? 'mopen' : ''}`}>
+        <div className="sb-top">
+          <div className="sb-brand">
+            <div className="logo">MG</div>
+            <div className="sb-brand-text">
+              <input type="text" value="Mera Ghar" readOnly />
+              <span className="sb-sub">VASTU GRIHA · EASY MODE</span>
             </div>
           </div>
-          <div className="mg-sb-progress">
-            <div className="mg-ring">
+          <div className="sb-scorewrap">
+            <div className="ring">
               <svg width="34" height="34" viewBox="0 0 34 34">
                 <circle cx="17" cy="17" r="13.5" fill="none" stroke="#F0E8D8" strokeWidth="3.5" />
                 <circle
@@ -90,71 +90,76 @@ export default function MyHomeWizardPage() {
                   style={{ transition: 'stroke-dashoffset .5s cubic-bezier(.22,1,.36,1)' }}
                 />
               </svg>
-              <div className="mg-ring-val">{step}/4</div>
+              <div className="v">{step}/4</div>
             </div>
-            <div className="mg-sb-progress-txt">
+            <div className="sb-score-txt">
               <b>STEP {step} OF 4</b>
               <span>{current.label.toUpperCase()}</span>
             </div>
           </div>
         </div>
 
-        <nav className="mg-sb-scroll">
-          {STEPS.map(s => {
-            const state = s.n === step ? 'mg-active' : s.n < step ? 'mg-done' : 'mg-upcoming'
-            return (
-              <div key={s.n} className={`mg-sb-cat ${state}`}>
-                <button className="mg-sb-cat-head" type="button" disabled>
-                  <span className="mg-sb-cat-num">{s.n < step ? '✓' : s.n}</span>
-                  <span className="mg-sb-cat-label">{s.label}</span>
-                  <svg className="mg-sb-chev" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6" /></svg>
-                </button>
-                <div className="mg-sb-cat-body">
-                  <div className="mg-sb-cat-inner">{s.desc}</div>
-                </div>
+        <nav className="sb-scroll">
+          {STEPS.map(s => (
+            <div key={s.n} className={`sb-cat ${s.n === step ? 'open' : ''}`}>
+              <button className="sb-cat-head" type="button" disabled>
+                {s.label}
+                <svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6" /></svg>
+              </button>
+              <div className="sb-cat-body">
+                <div className="sb-cat-inner">{s.desc}</div>
               </div>
-            )
-          })}
+            </div>
+          ))}
         </nav>
 
-        <div className="mg-sb-footer">
+        <div className="sb-footer">
           <Link
             to={plot ? `/vastu-griha/geometry-tool?plot_id=${plot.id}` : '/vastu-griha/geometry-tool'}
-            className="mg-sb-footer-link"
+            className="btn"
+            style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}
           >
             Advanced/Technical view (exact coordinates &amp; degrees)
           </Link>
         </div>
       </aside>
 
-      <div className={`mg-canvas-area ${step === 2 ? 'mg-no-scroll' : ''}`}>
-        <div className="mg-toolrail">
+      <div className="canvas-area">
+        <div className="toolrail">
           {STEPS.map((s, i) => (
             <Fragment key={s.n}>
-              <button type="button" disabled className={s.n === step ? 'mg-on' : s.n < step ? 'mg-done' : ''} title={s.label}>
+              <button type="button" disabled className={s.n === step ? 'on' : ''} title={s.label}>
                 <StepIcon icon={s.icon} />
               </button>
-              {i < STEPS.length - 1 && <div className="mg-rsep" />}
+              {i < STEPS.length - 1 && <div className="rsep" />}
             </Fragment>
           ))}
         </div>
 
-        <div className={`mg-paper-wrap ${step === 2 ? 'mg-full' : ''}`}>
-          <div className={`mg-paper ${step === 2 ? 'mg-map-stage' : ''}`}>
-            {step === 1 && <AddressSearchStep onLocationChosen={handleLocationChosen} />}
-            {step === 2 && (
-              <TraceBoundaryStep center={location} addressLabel={addressLabel} onComplete={handleBoundaryDone} />
-            )}
-            {step === 3 && (
-              <RoomTaggingStep plot={plot} zoneGrid={zoneGrid} onComplete={handleRoomsComplete} onSkip={handleSkipRooms} />
-            )}
-            {step === 4 && <ResultsStep plot={plot} taggedRooms={taggedRooms} />}
+        {step === 1 && (
+          <div className="st-card-wrap">
+            <div className="st-card">
+              <AddressSearchStep onLocationChosen={handleLocationChosen} />
+            </div>
           </div>
-        </div>
-
-        <div className="mg-statusbar">
-          <span>Mera Ghar · Step {step}/4 · {current.label}</span>
-        </div>
+        )}
+        {step === 2 && (
+          <TraceBoundaryStep center={location} addressLabel={addressLabel} onComplete={handleBoundaryDone} />
+        )}
+        {step === 3 && (
+          <div className="st-card-wrap">
+            <div className="st-card">
+              <RoomTaggingStep plot={plot} zoneGrid={zoneGrid} onComplete={handleRoomsComplete} onSkip={handleSkipRooms} />
+            </div>
+          </div>
+        )}
+        {step === 4 && (
+          <div className="st-card-wrap">
+            <div className="st-card">
+              <ResultsStep plot={plot} taggedRooms={taggedRooms} />
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )

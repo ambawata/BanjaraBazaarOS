@@ -33,72 +33,65 @@ export default function ResultsStep({ plot, taggedRooms }) {
   }
 
   return (
-    <div className="space-y-5">
-      <div className="text-center space-y-1">
-        <h1 className="mg-heading text-2xl">Aapka result</h1>
-        <p className="text-[var(--mg-ink3)] text-sm">Your result</p>
-      </div>
+    <div>
+      <h3>Aapka result</h3>
+      <p className="st-sub">Your result</p>
 
       {taggedRooms.length === 0 ? (
-        <div className="mg-card p-6 text-center">
-          <p className="text-[var(--mg-ink2)] text-sm">
-            Aapka plot save ho gaya! Koi room tag nahi kiya — koi baat nahi,
-            baad mein "Advanced view" se add kar sakte ho.
-          </p>
-        </div>
+        <p className="text-[var(--ink-soft)] text-sm">
+          Aapka plot save ho gaya! Koi room tag nahi kiya — koi baat nahi,
+          baad mein "Advanced view" se add kar sakte ho.
+        </p>
       ) : (
-        <div className="space-y-3">
-          {taggedRooms.map((room, i) => {
-            const roomVerdicts = verdictsForRoom(room.roomId)
-            return (
-              <div key={i} className="mg-card p-4">
-                <div className="flex items-center gap-3">
-                  <span className="text-3xl">{room.emoji}</span>
-                  <p className="text-[var(--mg-ink1)] text-lg font-semibold">
-                    {room.label} <span className="text-[var(--mg-accent)]">{ZONE_LABELS[room.zone] || room.zone}</span> mein hai
-                  </p>
-                </div>
-
-                {!verdicts && !verdictError && (
-                  <p className="text-[var(--mg-ink3)] text-xs mt-2">Vastu Report jald aa raha hai…</p>
-                )}
-
-                {verdictError && (
-                  <p className="text-[var(--mg-ink3)] text-xs mt-2">Vastu Report jald aa raha hai</p>
-                )}
-
-                {verdicts && roomVerdicts.length > 0 && (
-                  <div className="mt-3 space-y-2">
-                    {roomVerdicts.map((v, vi) => (
-                      <div
-                        key={vi}
-                        className={`rounded-[12px] px-3 py-2 text-sm flex items-start gap-2 ${
-                          v.shubh_ashubh === 'shubh' ? 'bg-[var(--mg-success-dim)] text-[var(--mg-success)]' : 'bg-[var(--mg-danger-dim)] text-[var(--mg-danger)]'
-                        }`}
-                      >
-                        <span>{v.shubh_ashubh === 'shubh' ? '✓' : '⚠'}</span>
-                        <div className="flex-1">
-                          <p className="font-medium">
-                            {v.shubh_ashubh === 'shubh' ? 'Accha hai (Good)' : 'Dhyaan rakho (Caution)'}
-                          </p>
-                          {v.product_cta && (
-                            <a href={v.product_cta.url} className="text-[var(--mg-accent-hover)] text-xs underline mt-1 inline-block">
-                              🛒 {v.product_cta.label}
-                            </a>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {verdicts && roomVerdicts.length === 0 && (
-                  <p className="text-[var(--mg-ink3)] text-xs mt-2">Is room ke liye abhi koi Vastu tip nahi hai.</p>
-                )}
+        taggedRooms.map((room, i) => {
+          const roomVerdicts = verdictsForRoom(room.roomId)
+          return (
+            <div key={i} className="st-result">
+              <div className="flex items-center gap-3">
+                <span className="text-2xl">{room.emoji}</span>
+                <p className="text-[var(--ink)] text-sm font-semibold">
+                  {room.label} <span className="text-[var(--orange-dark)]">{ZONE_LABELS[room.zone] || room.zone}</span> mein hai
+                </p>
               </div>
-            )
-          })}
-        </div>
+
+              {!verdicts && !verdictError && (
+                <p className="text-[var(--ink-faint)] text-xs mt-2">Vastu Report jald aa raha hai…</p>
+              )}
+
+              {verdictError && (
+                <p className="text-[var(--ink-faint)] text-xs mt-2">Vastu Report jald aa raha hai</p>
+              )}
+
+              {verdicts && roomVerdicts.length > 0 && (
+                <div className="mt-2 space-y-1.5">
+                  {roomVerdicts.map((v, vi) => (
+                    <div
+                      key={vi}
+                      className="rounded-[9px] px-3 py-2 text-sm flex items-start gap-2"
+                      style={{ background: v.shubh_ashubh === 'shubh' ? '#E7F3EC' : '#FBEAEA', color: v.shubh_ashubh === 'shubh' ? 'var(--success)' : 'var(--danger)' }}
+                    >
+                      <span>{v.shubh_ashubh === 'shubh' ? '✓' : '⚠'}</span>
+                      <div className="flex-1">
+                        <p className="font-medium">
+                          {v.shubh_ashubh === 'shubh' ? 'Accha hai (Good)' : 'Dhyaan rakho (Caution)'}
+                        </p>
+                        {v.product_cta && (
+                          <a href={v.product_cta.url} className="text-[var(--orange-dark)] text-xs underline mt-1 inline-block">
+                            🛒 {v.product_cta.label}
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {verdicts && roomVerdicts.length === 0 && (
+                <p className="text-[var(--ink-faint)] text-xs mt-2">Is room ke liye abhi koi Vastu tip nahi hai.</p>
+              )}
+            </div>
+          )
+        })
       )}
     </div>
   )
