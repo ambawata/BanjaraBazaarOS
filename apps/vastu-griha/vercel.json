@@ -1,5 +1,7 @@
 {
   "rewrites": [
+    { "source": "/vastu-griha/my-home", "destination": "/mera-ghar.html" },
+    { "source": "/vastu-griha/my-home/(.*)", "destination": "/mera-ghar.html" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

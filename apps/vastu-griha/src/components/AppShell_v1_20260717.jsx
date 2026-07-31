@@ -4,7 +4,6 @@ import Sidebar from './Sidebar_v1_20260717'
 import Toast from './Toast'
 import GeometryToolPage from '../pages/GeometryToolPage_v1_20260717'
 import VerdictReportPage from '../pages/VerdictReportPage'
-import MyHomeWizardPage from '../pages/MyHomeWizardPage'
 
 const titles = {
   '/vastu-griha/geometry-tool': 'Plot Geometry & True North Calibration',
@@ -38,7 +37,6 @@ export default function AppShell() {
             <Route path="/" element={<Navigate to="/vastu-griha/geometry-tool" replace />} />
             <Route path="/vastu-griha/geometry-tool" element={<GeometryToolPage />} />
             <Route path="/vastu-griha/verdict-report" element={<VerdictReportPage />} />
-            <Route path="/vastu-griha/my-home" element={<MyHomeWizardPage />} />
           </Routes>
         </main>
       </div>
