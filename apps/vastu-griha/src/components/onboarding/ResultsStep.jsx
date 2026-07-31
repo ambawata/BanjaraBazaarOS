@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { vastuVerdictApi } from '../../lib/api'
 
 // Plain-English compass labels, matching the task's own example ("Kitchen
@@ -34,7 +33,7 @@ export default function ResultsStep({ plot, taggedRooms }) {
   }
 
   return (
-    <div className="max-w-lg mx-auto space-y-5 px-4 py-4">
+    <div className="space-y-5">
       <div className="text-center space-y-1">
         <h1 className="mg-heading text-2xl">Aapka result</h1>
         <p className="text-[var(--mg-ink3)] text-sm">Your result</p>
@@ -101,15 +100,6 @@ export default function ResultsStep({ plot, taggedRooms }) {
           })}
         </div>
       )}
-
-      <div className="text-center pt-4">
-        <Link
-          to={`/vastu-griha/geometry-tool?plot_id=${plot.id}`}
-          className="mg-btn-ghost text-xs underline"
-        >
-          Advanced/Technical view (exact coordinates &amp; degrees)
-        </Link>
-      </div>
     </div>
   )
 }

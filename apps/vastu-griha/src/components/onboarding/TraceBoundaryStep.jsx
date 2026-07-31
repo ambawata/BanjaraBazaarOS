@@ -157,57 +157,51 @@ export default function TraceBoundaryStep({ center, addressLabel, onComplete }) 
   const canFinish = points.length >= MIN_CORNERS
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="px-4 py-3 bg-[var(--mg-card)] border-b border-[var(--mg-border)]">
-        <h2 className="mg-heading text-lg">Apne plot ke corners pe tap karo</h2>
-        <p className="text-[var(--mg-ink3)] text-xs">Tap your plot's corners — kam se kam {MIN_CORNERS} points</p>
+    <>
+      <div ref={containerRef} className="mg-map-fill" />
+
+      <div className="mg-hint">
+        <b>Apne plot ke corners pe tap karo</b><br />
+        Tap your plot's corners — kam se kam {MIN_CORNERS} points
       </div>
 
-      <div className="relative flex-1 min-h-[360px]">
-        <div ref={containerRef} className="absolute inset-0" />
-
-        <button
-          onClick={toggleSatellite}
-          className="absolute top-3 right-3 z-[1000] px-3 py-2 rounded-full bg-[var(--mg-card)] border border-[var(--mg-border)] shadow-md text-xs font-medium text-[var(--mg-ink1)]"
-        >
-          {satelliteOn ? '🗺️ Street view' : '🛰️ Satellite view'}
+      <div className="mg-zoombar">
+        <span>{points.length}/{MIN_CORNERS}</span>
+        <div className="mg-zbsep" />
+        <button type="button" className="mg-zbtn" onClick={toggleSatellite}>
+          {satelliteOn ? '🗺️ Street' : '🛰️ Satellite'}
         </button>
-
-        {points.length > 0 && (
-          <button
-            onClick={undoLastPoint}
-            className="absolute top-3 left-3 z-[1000] px-3 py-2 rounded-full bg-[var(--mg-card)] border border-[var(--mg-border)] shadow-md text-xs font-medium text-[var(--mg-ink1)]"
-          >
-            ↩ Undo
-          </button>
-        )}
+        <div className="mg-zbsep" />
+        <button type="button" className="mg-zbtn" onClick={undoLastPoint} disabled={points.length === 0}>
+          ↩ Undo
+        </button>
       </div>
 
-      <div className="px-4 py-4 bg-[var(--mg-card)] border-t border-[var(--mg-border)] space-y-3">
-        {error && <p className="text-[var(--mg-danger)] text-sm">{error}</p>}
+      <div className="mg-map-footer">
+        {error && <p className="text-[var(--mg-danger)] text-sm mb-2">{error}</p>}
 
         {confirmingPlot ? (
-          <div className="mg-card p-4 space-y-3">
+          <div className="space-y-3">
             <p className="text-[var(--mg-ink1)] text-sm font-medium">
               Plot size: <span className="mg-mono">{confirmingPlot.dimensions.width_ft.toFixed(1)} x {confirmingPlot.dimensions.height_ft.toFixed(1)} ft</span> (auto-corrected)
             </p>
             <button
               onClick={confirmCorrection}
               disabled={saving}
-              className="mg-btn-primary w-full py-4 text-base disabled:opacity-40"
+              className="mg-btn-primary w-full py-3.5 text-base disabled:opacity-40"
             >
               {saving ? 'Save ho raha hai…' : '✓ Sahi hai, aage badho'}
             </button>
             <button
               onClick={retraceCorners}
               disabled={saving}
-              className="mg-btn-secondary w-full py-3 text-sm disabled:opacity-40"
+              className="mg-btn-secondary w-full py-2.5 text-sm disabled:opacity-40"
             >
               ↺ Phir se trace karo
             </button>
           </div>
         ) : (
-          <>
+          <div className="space-y-3">
             {canFinish && (
               <input
                 type="text"
@@ -221,13 +215,13 @@ export default function TraceBoundaryStep({ center, addressLabel, onComplete }) 
             <button
               onClick={handleDone}
               disabled={!canFinish || saving}
-              className="mg-btn-primary w-full py-4 text-base disabled:opacity-40"
+              className="mg-btn-primary w-full py-3.5 text-base disabled:opacity-40"
             >
               {saving ? 'Save ho raha hai…' : canFinish ? '✓ Ho gaya (Done)' : `${points.length}/${MIN_CORNERS} corners tap karo`}
             </button>
-          </>
+          </div>
         )}
       </div>
-    </div>
+    </>
   )
 }

@@ -76,7 +76,7 @@ export default function RoomTaggingStep({ plot, zoneGrid, onComplete, onSkip }) 
   }
 
   return (
-    <div className="max-w-lg mx-auto space-y-5 px-4 py-4">
+    <div className="space-y-5">
       <div className="text-center space-y-1">
         <h1 className="mg-heading text-2xl">Apne rooms batao</h1>
         <p className="text-[var(--mg-ink3)] text-sm">Tell us about your rooms (optional)</p>
