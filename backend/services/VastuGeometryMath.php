@@ -306,6 +306,160 @@ final class VastuGeometryMath
         );
     }
 
+    /**
+     * Consumer "My Home" map-onboarding addition (not part of the frozen
+     * spec — a task-specific fit-correction for the wizard's hand-tapped
+     * corner trace, same category of addition as calibrateOffset() above).
+     * Snaps a traced boundary to the minimum-area bounding rectangle of its
+     * convex hull (Andrew's monotone chain + rotating calipers), but only
+     * if the trace is actually close to rectangular: the fit is rejected
+     * (null) when any original vertex sits farther than $toleranceFt from
+     * its nearest fitted corner, when there are fewer than 3 vertices, or
+     * when the convex hull itself has fewer than 4 vertices — a triangular
+     * hull (e.g. a 3-corner trace) has no 4th corner to snap to and must
+     * never be forced into a rectangle, same as any other genuinely
+     * irregular plot.
+     *
+     * @param list<array{x:float,y:float}> $vertices
+     * @return array{corners: list<array{x:float,y:float}>, width_ft: float, height_ft: float, area_sqft: float}|null
+     */
+    public static function fitBestRectangle(array $vertices, float $toleranceFt): ?array
+    {
+        if (count($vertices) < 3) {
+            return null;
+        }
+
+        $hull = self::convexHull($vertices);
+        $hullCount = count($hull);
+        if ($hullCount < 4) {
+            return null;
+        }
+
+        $best = null;
+        for ($i = 0; $i < $hullCount; $i++) {
+            $p1 = $hull[$i];
+            $p2 = $hull[($i + 1) % $hullCount];
+
+            $edgeX = $p2['x'] - $p1['x'];
+            $edgeY = $p2['y'] - $p1['y'];
+            $edgeLength = sqrt($edgeX ** 2 + $edgeY ** 2);
+            if ($edgeLength < 1.0e-9) {
+                continue;
+            }
+            $uX = $edgeX / $edgeLength;
+            $uY = $edgeY / $edgeLength;
+            // Perpendicular axis, 90 deg CCW from (uX, uY).
+            $vX = -$uY;
+            $vY = $uX;
+
+            $minU = INF;
+            $maxU = -INF;
+            $minV = INF;
+            $maxV = -INF;
+            foreach ($hull as $point) {
+                $u = $point['x'] * $uX + $point['y'] * $uY;
+                $v = $point['x'] * $vX + $point['y'] * $vY;
+                $minU = min($minU, $u);
+                $maxU = max($maxU, $u);
+                $minV = min($minV, $v);
+                $maxV = max($maxV, $v);
+            }
+
+            $width = $maxU - $minU;
+            $height = $maxV - $minV;
+            $area = $width * $height;
+
+            if ($best === null || $area < $best['area']) {
+                $best = [
+                    'area' => $area, 'width' => $width, 'height' => $height,
+                    'uX' => $uX, 'uY' => $uY, 'vX' => $vX, 'vY' => $vY,
+                    'minU' => $minU, 'maxU' => $maxU, 'minV' => $minV, 'maxV' => $maxV,
+                ];
+            }
+        }
+
+        if ($best === null) {
+            return null;
+        }
+
+        // (u, v) -> (x, y): valid because (uAxis, vAxis) is an orthonormal
+        // basis, so a point's world coordinates are exactly u*uAxis + v*vAxis.
+        $corner = static fn (float $u, float $v): array => [
+            'x' => $u * $best['uX'] + $v * $best['vX'],
+            'y' => $u * $best['uY'] + $v * $best['vY'],
+        ];
+        $corners = [
+            $corner($best['minU'], $best['minV']),
+            $corner($best['maxU'], $best['minV']),
+            $corner($best['maxU'], $best['maxV']),
+            $corner($best['minU'], $best['maxV']),
+        ];
+
+        $maxCornerDistance = 0.0;
+        foreach ($vertices as $point) {
+            $nearest = INF;
+            foreach ($corners as $c) {
+                $nearest = min($nearest, sqrt(($point['x'] - $c['x']) ** 2 + ($point['y'] - $c['y']) ** 2));
+            }
+            $maxCornerDistance = max($maxCornerDistance, $nearest);
+        }
+
+        if ($maxCornerDistance > $toleranceFt) {
+            return null;
+        }
+
+        return [
+            'corners' => $corners,
+            'width_ft' => $best['width'],
+            'height_ft' => $best['height'],
+            'area_sqft' => $best['area'],
+        ];
+    }
+
+    /**
+     * Andrew's monotone chain convex hull. Not used anywhere else in this
+     * class yet — added here for fitBestRectangle(), private since nothing
+     * outside this class needs a bare hull.
+     *
+     * @param list<array{x:float,y:float}> $points
+     * @return list<array{x:float,y:float}>
+     */
+    private static function convexHull(array $points): array
+    {
+        $sorted = $points;
+        usort($sorted, static fn (array $a, array $b): int => $a['x'] <=> $b['x'] ?: $a['y'] <=> $b['y']);
+        $sorted = array_values($sorted);
+        $n = count($sorted);
+        if ($n < 3) {
+            return $sorted;
+        }
+
+        $cross = static fn (array $o, array $a, array $b): float =>
+            ($a['x'] - $o['x']) * ($b['y'] - $o['y']) - ($a['y'] - $o['y']) * ($b['x'] - $o['x']);
+
+        $lower = [];
+        foreach ($sorted as $p) {
+            while (count($lower) >= 2 && $cross($lower[count($lower) - 2], $lower[count($lower) - 1], $p) <= 0) {
+                array_pop($lower);
+            }
+            $lower[] = $p;
+        }
+
+        $upper = [];
+        for ($i = $n - 1; $i >= 0; $i--) {
+            $p = $sorted[$i];
+            while (count($upper) >= 2 && $cross($upper[count($upper) - 2], $upper[count($upper) - 1], $p) <= 0) {
+                array_pop($upper);
+            }
+            $upper[] = $p;
+        }
+
+        array_pop($lower);
+        array_pop($upper);
+
+        return array_merge($lower, $upper);
+    }
+
     /** Shortest angular distance between two bearings, always in [0, 180]. */
     public static function angularDistance(float $a, float $b): float
     {

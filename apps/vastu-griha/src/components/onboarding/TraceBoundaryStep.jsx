@@ -22,6 +22,10 @@ export default function TraceBoundaryStep({ center, addressLabel, onComplete }) 
   const [hasTappedOnce, setHasTappedOnce] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
+  // Set only when createPlotFromMap() comes back auto_corrected — holds
+  // the created plot (with its `dimensions`) until the user confirms the
+  // correction or asks to re-trace.
+  const [confirmingPlot, setConfirmingPlot] = useState(null)
 
   // First-use animated hint: a pulsing dot near the plot center, "yahan
   // tap karo", cleared the moment the user places their first real point.
@@ -70,8 +74,8 @@ export default function TraceBoundaryStep({ center, addressLabel, onComplete }) 
     layers.markers = points.map((p, i) =>
       L.circleMarker([p.lat, p.lng], {
         radius: 9,
-        color: '#5A1FB3',
-        fillColor: '#5D35AE',
+        color: '#E08A3C',
+        fillColor: '#D97B26',
         fillOpacity: 1,
         weight: 2,
       }).bindTooltip(`${i + 1}`, { permanent: true, direction: 'center', className: 'onboarding-corner-label' }).addTo(map)
@@ -79,9 +83,9 @@ export default function TraceBoundaryStep({ center, addressLabel, onComplete }) 
 
     if (points.length >= 2) {
       layers.polygon = L.polygon(points.map(p => [p.lat, p.lng]), {
-        color: '#5A1FB3',
+        color: '#E08A3C',
         weight: 3,
-        fillColor: '#5D35AE',
+        fillColor: '#D97B26',
         fillOpacity: 0.25,
       }).addTo(map)
     }
@@ -101,10 +105,40 @@ export default function TraceBoundaryStep({ center, addressLabel, onComplete }) 
     setSaving(true)
     setError(null)
     try {
+      // Nothing is persisted yet if this comes back as a preview (backend
+      // holds off writing the plot row until confirmed:true) — that's
+      // what lets "Phir se trace karo" below leave zero DB footprint.
+      const result = await vastuMapOnboardingApi.createPlotFromMap({
+        name: plotName.trim(),
+        address: addressLabel,
+        boundary_latlng: points,
+      })
+
+      if (result.preview) {
+        setConfirmingPlot(result)
+        return
+      }
+
+      const zoneGrid = await vastuMapOnboardingApi.getZoneGrid(result.id)
+      onComplete(result, zoneGrid, points)
+    } catch (e) {
+      setError(e.message || 'Plot save nahi ho paaya. Dobara try karo.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function confirmCorrection() {
+    setSaving(true)
+    setError(null)
+    try {
+      // Re-traces the same points with confirmed:true — the preview call
+      // above never wrote anything, so this is the actual (first) write.
       const plot = await vastuMapOnboardingApi.createPlotFromMap({
         name: plotName.trim(),
         address: addressLabel,
         boundary_latlng: points,
+        confirmed: true,
       })
       const zoneGrid = await vastuMapOnboardingApi.getZoneGrid(plot.id)
       onComplete(plot, zoneGrid, points)
@@ -115,56 +149,84 @@ export default function TraceBoundaryStep({ center, addressLabel, onComplete }) 
     }
   }
 
+  function retraceCorners() {
+    setConfirmingPlot(null)
+    setPoints([])
+  }
+
   const canFinish = points.length >= MIN_CORNERS
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="px-4 py-3 bg-surface border-b border-surface3">
-        <h2 className="text-ink1 font-bold text-lg">Apne plot ke corners pe tap karo</h2>
-        <p className="text-ink3 text-xs">Tap your plot's corners — kam se kam {MIN_CORNERS} points</p>
+    <>
+      <div ref={containerRef} className="w-full h-full" />
+
+      <div className="hint">
+        <b>Apne plot ke corners pe tap karo</b><br />
+        Tap your plot's corners — kam se kam {MIN_CORNERS} points
       </div>
 
-      <div className="relative flex-1 min-h-[360px]">
-        <div ref={containerRef} className="absolute inset-0" />
-
-        <button
-          onClick={toggleSatellite}
-          className="absolute top-3 right-3 z-[1000] px-3 py-2 rounded-lg bg-surface shadow-lg text-xs font-medium text-ink1"
-        >
-          {satelliteOn ? '🗺️ Street view' : '🛰️ Satellite view'}
+      <div className="zoombar">
+        <span>{points.length}/{MIN_CORNERS}</span>
+        <div className="zbsep" />
+        <button type="button" className="txt" onClick={toggleSatellite}>
+          {satelliteOn ? '🗺️ Street' : '🛰️ Satellite'}
         </button>
-
-        {points.length > 0 && (
-          <button
-            onClick={undoLastPoint}
-            className="absolute top-3 left-3 z-[1000] px-3 py-2 rounded-lg bg-surface shadow-lg text-xs font-medium text-ink1"
-          >
-            ↩ Undo
-          </button>
-        )}
-      </div>
-
-      <div className="px-4 py-4 bg-surface border-t border-surface3 space-y-3">
-        {error && <p className="text-red text-sm">{error}</p>}
-
-        {canFinish && (
-          <input
-            type="text"
-            value={plotName}
-            onChange={e => setPlotName(e.target.value)}
-            placeholder="Ghar ka naam (e.g. Sharma Niwas)"
-            className="w-full px-4 py-3 rounded-xl border-2 border-surface3 bg-bg text-ink1 text-sm focus:outline-none focus:border-brand"
-          />
-        )}
-
-        <button
-          onClick={handleDone}
-          disabled={!canFinish || saving}
-          className="w-full py-4 rounded-xl bg-brand-gradient text-white text-base font-semibold disabled:opacity-40"
-        >
-          {saving ? 'Save ho raha hai…' : canFinish ? '✓ Ho gaya (Done)' : `${points.length}/${MIN_CORNERS} corners tap karo`}
+        <div className="zbsep" />
+        <button type="button" className="txt" onClick={undoLastPoint} disabled={points.length === 0}>
+          ↩ Undo
         </button>
       </div>
-    </div>
+
+      <div className="st-card-wrap anchor-bottom">
+        <div className="st-card">
+          {error && <p className="text-[var(--danger)] text-sm mb-2">{error}</p>}
+
+          {confirmingPlot ? (
+            <>
+              <p className="text-[var(--ink)] text-sm font-medium mb-3">
+                Plot size: <span style={{ fontFamily: 'var(--fm)' }}>{confirmingPlot.dimensions.width_ft.toFixed(1)} x {confirmingPlot.dimensions.height_ft.toFixed(1)} ft</span> (auto-corrected)
+              </p>
+              <div className="st-btnrow" style={{ flexDirection: 'column' }}>
+                <button
+                  onClick={confirmCorrection}
+                  disabled={saving}
+                  className="btn cta on"
+                >
+                  {saving ? 'Save ho raha hai…' : '✓ Sahi hai, aage badho'}
+                </button>
+                <button
+                  onClick={retraceCorners}
+                  disabled={saving}
+                  className="btn cta"
+                >
+                  ↺ Phir se trace karo
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              {canFinish && (
+                <input
+                  type="text"
+                  value={plotName}
+                  onChange={e => setPlotName(e.target.value)}
+                  placeholder="Ghar ka naam (e.g. Sharma Niwas)"
+                  className="field mb-3"
+                />
+              )}
+
+              <button
+                onClick={handleDone}
+                disabled={!canFinish || saving}
+                className="btn cta on"
+                style={{ width: '100%' }}
+              >
+                {saving ? 'Save ho raha hai…' : canFinish ? '✓ Ho gaya (Done)' : `${points.length}/${MIN_CORNERS} corners tap karo`}
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </>
   )
 }

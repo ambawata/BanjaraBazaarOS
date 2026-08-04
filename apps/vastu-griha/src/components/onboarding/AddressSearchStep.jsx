@@ -51,33 +51,32 @@ export default function AddressSearchStep({ onLocationChosen }) {
   }
 
   return (
-    <div className="max-w-lg mx-auto space-y-5 px-4">
-      <div className="text-center space-y-1">
-        <h1 className="text-ink1 text-2xl font-bold">Apna ghar dhoondo</h1>
-        <p className="text-ink3 text-sm">Find your home on the map</p>
-      </div>
+    <div>
+      <h3>Apna ghar dhoondo</h3>
+      <p className="st-sub">Find your home on the map</p>
 
-      <div className="relative">
+      <div className="relative mb-3">
         <input
           type="text"
           value={query}
           onChange={e => setQuery(e.target.value)}
           placeholder="Apna address type karo..."
-          className="w-full px-4 py-4 rounded-xl border-2 border-surface3 bg-surface text-ink1 text-base focus:outline-none focus:border-brand"
+          className="field"
           autoFocus
         />
         {searching && (
-          <span className="absolute right-4 top-1/2 -translate-y-1/2 text-ink3 text-xs">…</span>
+          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--ink-faint)] text-xs">…</span>
         )}
       </div>
 
       {results.length > 0 && (
-        <div className="bg-surface border border-surface3 rounded-xl divide-y divide-surface3 overflow-hidden">
+        <div className="st-gps mb-3" style={{ padding: 0, overflow: 'hidden' }}>
           {results.map((r, i) => (
             <button
               key={i}
               onClick={() => onLocationChosen({ lat: r.lat, lng: r.lng }, r.displayName)}
-              className="w-full text-left px-4 py-3 hover:bg-surface2 text-sm text-ink2"
+              className="w-full text-left px-3 py-2.5 text-sm text-[var(--ink)] hover:bg-[var(--orange-dim)]"
+              style={{ borderTop: i > 0 ? '1px solid var(--line)' : 'none' }}
             >
               📍 {r.displayName}
             </button>
@@ -85,18 +84,19 @@ export default function AddressSearchStep({ onLocationChosen }) {
         </div>
       )}
 
-      {error && <p className="text-red text-sm text-center">{error}</p>}
+      {error && <p className="text-[var(--danger)] text-sm text-center mt-2">{error}</p>}
 
-      <div className="flex items-center gap-3">
-        <div className="flex-1 h-px bg-surface3" />
-        <span className="text-ink3 text-xs">ya</span>
-        <div className="flex-1 h-px bg-surface3" />
+      <div className="flex items-center gap-3 my-3">
+        <div className="flex-1 h-px bg-[var(--line)]" />
+        <span className="text-[var(--ink-faint)] text-xs">ya</span>
+        <div className="flex-1 h-px bg-[var(--line)]" />
       </div>
 
       <button
         onClick={handleUseMyLocation}
         disabled={locating}
-        className="w-full py-4 rounded-xl bg-brand-gradient text-white text-base font-semibold disabled:opacity-50"
+        className="btn cta on"
+        style={{ width: '100%' }}
       >
         {locating ? 'Location dhoondh rahe hain…' : '📍 Mera location use karo'}
       </button>
